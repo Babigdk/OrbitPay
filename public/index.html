@@ -1,0 +1,443 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrbitPay on Stellar | Full Orbit Demo</title>
+  <style>
+    :root {
+      --bg: #0b1020; --panel: #141b2f; --panel2: #10172a; --text: #e8eefc; --muted: #a9b7d6;
+      --accent: #7dd3fc; --accent2: #a78bfa; --ok: #34d399; --warn: #fbbf24; --err: #fb7185; --border: #24314f;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); color: var(--text); background: radial-gradient(1200px 600px at 10% -10%, #1e2a4a 0%, transparent 50%), radial-gradient(900px 500px at 100% 0%, #2a1f47 0%, transparent 45%), var(--bg); line-height: 1.4; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: stretch; margin-bottom: 16px; }
+    .card { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.0)), var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: 0.2px; }
+    h2 { margin: 0 0 10px; font-size: 16px; color: #dbe7ff; }
+    p { margin: 8px 0; color: var(--muted); }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; border: 1px solid #35507f; color: #cfe8ff; background: #12203a; margin-right: 6px; margin-bottom: 6px; }
+    .pill.ok { border-color: #1f6a54; background: #0f2a22; color: #c9f7e7; }
+    .pill.warn { border-color: #6f5a1e; background: #2a220f; color: #ffeeb8; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button { background: linear-gradient(180deg, #2a67a3, #1f4e86); color: white; border: 1px solid #3a79b8; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #1a243d; border-color: #33476f; color: #d8e6ff; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    input, select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #33476f; background: #0f1629; color: var(--text); font: inherit; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .field { margin-bottom: 10px; }
+    .mono { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+    .muted { color: var(--muted); }
+    .status { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #0f1629; color: #d8e6ff; white-space: pre-wrap; }
+    .status.ok { border-color: #1f6a54; background: #0f2a22; color: #c9f7e7; }
+    .status.err { border-color: #7a2e3d; background: #2a1218; color: #ffd7de; }
+    .status.warn { border-color: #6f5a1e; background: #2a220f; color: #ffeeb8; }
+    pre { margin: 0; padding: 12px; border-radius: 10px; background: #0b1223; border: 1px solid #22314f; color: #dbe8ff; overflow: auto; font-family: var(--mono); font-size: 12px; max-height: 320px; }
+    .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 10px; font-size: 13px; }
+    .k { color: var(--muted); }
+    .v { color: #e8efff; word-break: break-word; }
+    .small { font-size: 12px; }
+    .divider { height: 1px; background: var(--border); margin: 12px 0; }
+    .footer { margin-top: 16px; color: #93a4c8; font-size: 12px; }
+    .callout { padding: 10px 12px; border-radius: 10px; border: 1px solid #2a3b61; background: #101a30; color: #d7e6ff; font-size: 12px; }
+    code { font-family: var(--mono); }
+    @media (max-width: 960px) { .hero, .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="card">
+        <div style="margin-bottom:10px">
+          <span class="pill">Stellar Hacks: Full Orbit</span>
+          <span class="pill">Testnet</span>
+          <span class="pill">x402-inspired paid API</span>
+          <span class="pill" id="modePill">Mode: ...</span>
+        </div>
+        <h1>OrbitPay</h1>
+        <p>Paywall an API on <strong>Stellar</strong>. Request a protected resource, get a <code>402</code> payment challenge, pay on-chain, then unlock with a verifiable transaction hash.</p>
+        <p class="small muted">MVP demo: verify direct payments on Horizon or a deployed Soroban contract <code>pay()</code> tx + on-chain <code>is_paid(challenge_id)</code> state.</p>
+        <div id="configSummary" class="kv" style="margin-top:14px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Wallet</h2>
+        <p class="small muted">Connect Freighter (testnet) for the Horizon payment flow. You can also paste any tx hash manually.</p>
+        <div class="row" style="margin: 10px 0;">
+          <button id="btnConnect">Connect Freighter</button>
+          <button id="btnRefresh" class="secondary">Refresh Config</button>
+        </div>
+        <div class="kv">
+          <div class="k">Wallet status</div><div class="v" id="walletStatus">Not connected</div>
+          <div class="k">Public key</div><div class="v mono" id="walletPubKey">-</div>
+          <div class="k">Network</div><div class="v" id="walletNetwork">-</div>
+        </div>
+        <div id="walletMsg" class="status" style="margin-top:12px;">Tip: Fund your Freighter testnet account before paying.</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1) Request paid resource</h2>
+        <div class="field">
+          <label for="assetSelect">Asset to pay with (Horizon mode)</label>
+          <select id="assetSelect"><option value="XLM">XLM (native)</option></select>
+        </div>
+        <div class="row">
+          <button id="btnRequest">Request /api/report</button>
+          <button id="btnNewChallenge" class="secondary">New Challenge</button>
+        </div>
+        <div id="requestStatus" class="status" style="margin-top:12px;">No request yet.</div>
+
+        <div class="divider"></div>
+        <h2>2) Pay on Stellar testnet</h2>
+        <p class="small muted">Default flow: pay the challenge via Freighter (classic Stellar payment). The server verifies the memo, destination, asset, and amount on Horizon.</p>
+        <div class="row">
+          <button id="btnPay">Pay with Freighter</button>
+          <button id="btnDemoPay" class="secondary" style="display:none">Pay with Demo Payer (testnet)</button>
+          <button id="btnDemoPaySoroban" class="secondary" style="display:none">Pay via Contract (demo)</button>
+          <button id="btnCopyChallenge" class="secondary">Copy Challenge JSON</button>
+        </div>
+        <div id="payStatus" class="status" style="margin-top:12px;">Waiting for a challenge...</div>
+        <div id="walletHelp" class="callout" style="margin-top:10px;">
+          <strong>No Freighter?</strong> Browser extensions don't run in in-app/WebView browsers. Open this page in Chrome/Edge/Firefox with <a href="https://freighter.app/" target="_blank" rel="noreferrer">Freighter</a> installed (Testnet), or use the <strong>Demo Payer</strong> buttons above (real testnet tx, server submits from a testnet-only demo account) or paste a tx hash from the CLI below.
+        </div>
+
+        <div class="divider"></div>
+        <h2>3) Unlock with tx hash</h2>
+        <div class="field">
+          <label for="txHashInput">Stellar transaction hash (Horizon payment tx or Soroban contract tx)</label>
+          <input id="txHashInput" placeholder="Paste tx hash (auto-filled after Freighter payment)" />
+        </div>
+        <div class="row">
+          <button id="btnUnlock">Verify & Unlock Report</button>
+          <a id="txLink" class="small muted" href="#" target="_blank" rel="noreferrer" style="display:none">View on Stellar Explorer</a>
+        </div>
+        <div id="unlockStatus" class="status" style="margin-top:12px;">No unlock attempt yet.</div>
+
+        <div id="contractPanel" class="callout" style="margin-top:12px; display:none;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Challenge (HTTP 402 response)</h2>
+        <pre id="challengeBox">{}</pre>
+        <div class="divider"></div>
+        <h2>Unlocked report</h2>
+        <pre id="reportBox">{}</pre>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Receipts (local demo log)</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <button id="btnReceipts" class="secondary">Refresh Receipts</button>
+        <span class="small muted">Server stores challenge/receipt records in <code>data/receipts.json</code>.</span>
+      </div>
+      <pre id="receiptsBox">[]</pre>
+    </div>
+
+    <div class="footer">
+      <div><strong>Note:</strong> For non-native assets (USDC/EURC/custom), the payer wallet must trust the configured issuer on testnet. Soroban mode uses the deployed <code>contracts/orbitpay_access</code> contract; set <code>SOROBAN_CONTRACT_ID</code> in <code>.env</code>.</div>
+      <div>Built as a hackathon MVP. No custodial funds, no production auth.</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as StellarSdk from "https://esm.sh/@stellar/stellar-sdk@17.5.0?bundle";
+    let freighter = null;
+    try { freighter = await import("https://esm.sh/@stellar/freighter-api@3.1.0?bundle"); }
+    catch (e) { console.warn("Freighter API module failed to load; fallback to injected API if available.", e); }
+
+    const $ = (id) => document.getElementById(id);
+    const state = { config: null, challenge: null, publicKey: null, network: null, lastTxHash: null };
+
+    function setStatus(el, msg, kind = "") { el.className = `status ${kind}`.trim(); el.textContent = msg; }
+    function pretty(obj) { return JSON.stringify(obj, null, 2); }
+    function explorerTxUrl(hash) { return `https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(hash)}`; }
+
+    function renderConfig() {
+      const cfg = state.config;
+      const box = $("configSummary");
+      const modePill = $("modePill");
+      if (!cfg) { box.innerHTML = `<div class="k">Status</div><div class="v">Loading config...</div>`; modePill.textContent = "Mode: ..."; return; }
+      modePill.textContent = `Mode: ${cfg.paymentMode || "horizon"}`;
+      modePill.className = `pill ${cfg.contract?.configured ? "ok" : ""}`;
+      box.innerHTML = `
+        <div class="k">Server</div><div class="v">Online (${cfg.network})</div>
+        <div class="k">Horizon</div><div class="v mono">${cfg.horizonUrl}</div>
+        <div class="k">Merchant</div><div class="v mono">${cfg.merchantPublicKey || "(not configured)"}</div>
+        <div class="k">Price</div><div class="v">${cfg.priceAmount} ${cfg.defaultAsset} (selectable in Horizon mode)</div>
+        <div class="k">Payment mode</div><div class="v">${cfg.paymentMode}${cfg.contract?.configured ? " (contract configured)" : ""}</div>
+        <div class="k">Soroban contract</div><div class="v mono">${cfg.contract?.id || "(not configured)"}</div>
+      `;
+
+      const select = $("assetSelect");
+      select.innerHTML = "";
+      const assets = cfg.acceptedAssets?.length ? cfg.acceptedAssets : [{ selectableId: "XLM", code: "XLM", label: "XLM (native)" }];
+      for (const a of assets) {
+        const opt = document.createElement("option");
+        opt.value = a.selectableId || a.code;
+        opt.textContent = a.label || a.code;
+        if ((a.selectableId || a.code) === (cfg.defaultAsset || "XLM")) opt.selected = true;
+        select.appendChild(opt);
+      }
+
+      const demoBtn = $("btnDemoPay");
+      const demoSorobanBtn = $("btnDemoPaySoroban");
+      demoBtn.style.display = cfg.demoPayer?.enabled ? "inline" : "none";
+      demoSorobanBtn.style.display = (cfg.demoPayer?.enabled && cfg.contract?.configured) ? "inline" : "none";
+      if (cfg.demoPayer?.enabled) {
+        demoBtn.title = `Submits a real testnet Horizon payment from ${cfg.demoPayer.publicKey}`;
+        demoSorobanBtn.title = "Invokes pay(buyer, challenge_id) on the deployed Soroban contract";
+      }
+
+      const panel = $("contractPanel");
+      if (cfg.contract?.enabled || cfg.paymentMode === "soroban" || cfg.paymentMode === "hybrid") {
+        panel.style.display = "block";
+        if (cfg.contract?.configured) {
+          panel.innerHTML = `<strong>Soroban contract mode is configured.</strong><br/>
+            Contract ID: <span class="mono">${cfg.contract.id}</span><br/>
+            Verify by submitting a Soroban tx hash for <code>pay(buyer, challenge_id)</code>. The server checks tx success on Soroban RPC and confirms <code>is_paid(challenge_id)</code> on-chain.<br/>
+            <span class="muted">"Pay with Freighter" uses the Horizon direct-payment flow. Use "Pay via Contract (demo)" or the CLI below for Soroban payments.</span><br/><br/>
+            <span class="muted">CLI (after copying a Challenge ID from the 402 response):</span><br/>
+            <code>stellar contract invoke --id ${cfg.contract.id} --source-account &lt;buyer&gt; --network testnet -- pay --buyer &lt;BUYER_G...&gt; --challenge_id &lt;CHALLENGE_ID&gt;</code>`;
+        } else {
+          panel.innerHTML = `<strong>Soroban contract mode selected but not configured.</strong><br/>
+            Deploy <code>contracts/orbitpay_access</code> and set <code>SOROBAN_CONTRACT_ID</code> in <code>.env</code>. Horizon mode still works when <code>PAYMENT_MODE=horizon</code> or <code>hybrid</code> fallback is used.`;
+        }
+      } else {
+        panel.style.display = "none";
+        panel.textContent = "";
+      }
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { headers: { "Content-Type": "application/json", ...(opts.headers || {}) }, ...opts });
+      const text = await res.text();
+      let data; try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+      return { res, data };
+    }
+
+    async function loadConfig() {
+      try {
+        const { res, data } = await api("/api/config");
+        if (!res.ok) throw new Error(data?.message || "Failed to load config");
+        state.config = data;
+        renderConfig();
+        setStatus($("walletMsg"), data.merchantPublicKey
+          ? "Server configured. Request a challenge, then pay (Horizon) or submit a Soroban contract tx hash."
+          : "Server is missing MERCHANT_PUBLIC_KEY. Run `npm run demo:setup` and configure .env.", data.merchantPublicKey ? "" : "warn");
+      } catch (e) { setStatus($("walletMsg"), `Config load failed: ${e.message}`, "err"); }
+    }
+
+    async function connectWallet() {
+      try {
+        let address = null, network = null;
+        if (freighter?.requestAccess) {
+          const access = await freighter.requestAccess();
+          if (access.error) throw new Error(access.error.message || "Freighter access denied");
+          address = access.address;
+          if (freighter.getNetwork) { const net = await freighter.getNetwork(); network = net.network || net.error?.message || null; }
+        } else if (window.freighterApi?.requestAccess) {
+          const access = await window.freighterApi.requestAccess();
+          address = access.address || access?.publicKey || null;
+          if (window.freighterApi.getNetwork) { const net = await window.freighterApi.getNetwork(); network = net.network || null; }
+        } else if (window.freighter?.requestAccess) {
+          address = await window.freighter.requestAccess();
+          network = window.freighter.getNetwork ? await window.freighter.getNetwork() : null;
+        } else {
+          throw new Error("Freighter not detected. Install the Freighter extension and open this page in Chrome/Edge/Firefox (extensions don't work in in-app browsers), or use the Demo Payer / manual tx hash flow.");
+        }
+        if (!address) throw new Error("No wallet address returned.");
+        state.publicKey = address; state.network = network;
+        $("walletStatus").textContent = "Connected";
+        $("walletPubKey").textContent = address;
+        $("walletNetwork").textContent = network || "Unknown (ensure Testnet)";
+        setStatus($("walletMsg"), "Wallet connected. Request a challenge, then pay.", "ok");
+      } catch (e) { setStatus($("walletMsg"), `Wallet connect failed: ${e.message}`, "err"); }
+    }
+
+    async function requestChallenge({ forceNew = false } = {}) {
+      try {
+        const asset = $("assetSelect").value || "XLM";
+        if (forceNew) {
+          const { res, data } = await api("/api/challenge", { method: "POST", body: JSON.stringify({ asset }) });
+          if (!res.ok) throw new Error(data?.message || "Failed to create challenge");
+          state.challenge = data.challenge;
+          $("challengeBox").textContent = pretty(data);
+          setStatus($("requestStatus"), `New challenge created (${state.challenge.challengeId}). Pay and unlock.`, "ok");
+          return;
+        }
+        const { res, data } = await api(`/api/report?asset=${encodeURIComponent(asset)}`);
+        if (res.status === 402) {
+          let x402 = null;
+          try {
+            const raw = res.headers.get("payment-required") || res.headers.get("x-payment-required");
+            if (raw) x402 = JSON.parse(atob(raw));
+          } catch { /* ignore header decode errors */ }
+          state.challenge = data.payment ? {
+            challengeId: data.payment.challengeId, destination: data.payment.destination, amount: data.payment.amount,
+            assetCode: data.payment.asset.code, assetIssuer: data.payment.asset.issuer, assetType: data.payment.asset.type,
+            memo: data.payment.memo, network: data.payment.network, horizonUrl: data.payment.horizonUrl, expiresAt: data.payment.expiresAt
+          } : data.challenge || null;
+          $("challengeBox").textContent = pretty(x402 ? { x402Header: x402, body: data } : data);
+          setStatus($("requestStatus"), `Received HTTP 402 Payment Required${x402 ? " with PAYMENT-REQUIRED x402 header" : ""}. Pay the challenge, then retry with tx hash.`, "warn");
+          return;
+        }
+        $("challengeBox").textContent = pretty(data);
+        setStatus($("requestStatus"), "Server returned 200 without payment (unexpected for this demo).", "warn");
+      } catch (e) { setStatus($("requestStatus"), `Request failed: ${e.message}`, "err"); }
+    }
+
+    function buildAssetFromChallenge(ch) {
+      if (!ch) throw new Error("No challenge loaded.");
+      if (ch.assetType === "native" || ch.assetCode === "XLM") return StellarSdk.Asset.native();
+      if (!ch.assetIssuer) throw new Error(`Missing issuer for asset ${ch.assetCode}. Configure server .env.`);
+      return new StellarSdk.Asset(ch.assetCode, ch.assetIssuer);
+    }
+
+    async function payWithFreighter() {
+      try {
+        if (state.config?.paymentMode === "soroban") {
+          setStatus($("payStatus"), "Server is in soroban-only mode. Invoke the contract pay() and paste the Soroban tx hash below.", "warn");
+          return;
+        }
+        if (!state.challenge) await requestChallenge({ forceNew: true });
+        const ch = state.challenge;
+        if (!ch) throw new Error("No challenge available.");
+        if (!state.publicKey) await connectWallet();
+        if (!state.publicKey) throw new Error("Wallet not connected.");
+
+        setStatus($("payStatus"), "Building transaction...", "");
+        const horizonUrl = ch.horizonUrl || state.config?.horizonUrl || "https://horizon-testnet.stellar.org";
+        const server = new StellarSdk.Horizon.Server(horizonUrl);
+        const account = await server.loadAccount(state.publicKey);
+        const fee = await server.fetchBaseFee().catch(() => "100");
+        const asset = buildAssetFromChallenge(ch);
+        const tx = new StellarSdk.TransactionBuilder(account, { fee: String(fee), networkPassphrase: StellarSdk.Networks.TESTNET })
+          .addOperation(StellarSdk.Operation.payment({ destination: ch.destination, asset, amount: String(ch.amount) }))
+          .addMemo(StellarSdk.Memo.text(ch.memo))
+          .setTimeout(120)
+          .build();
+        const xdr = tx.toXDR();
+
+        setStatus($("payStatus"), "Requesting signature from Freighter...", "");
+        let signedXdr = null;
+        if (freighter?.signTransaction) {
+          const signed = await freighter.signTransaction(xdr, { networkPassphrase: StellarSdk.Networks.TESTNET, address: state.publicKey });
+          if (signed.error) throw new Error(signed.error.message || "Freighter signing failed");
+          signedXdr = signed.signedTxXdr;
+        } else if (window.freighterApi?.signTransaction) {
+          const signed = await window.freighterApi.signTransaction(xdr, { networkPassphrase: StellarSdk.Networks.TESTNET, accountToSign: state.publicKey });
+          signedXdr = signed.signedTxXdr || signed;
+        } else if (window.freighter?.signTransaction) {
+          signedXdr = await window.freighter.signTransaction(xdr, "TESTNET");
+        } else {
+          throw new Error("No Freighter signing API found. Paste a tx hash manually after paying in wallet.");
+        }
+        if (!signedXdr) throw new Error("No signed transaction returned.");
+
+        setStatus($("payStatus"), "Submitting transaction to Horizon...", "");
+        const signedTx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, StellarSdk.Networks.TESTNET);
+        const result = await server.submitTransaction(signedTx);
+        const hash = result.hash;
+        state.lastTxHash = hash;
+        $("txHashInput").value = hash;
+        $("txLink").href = explorerTxUrl(hash);
+        $("txLink").style.display = "inline";
+        setStatus($("payStatus"), `Payment submitted successfully.\nTx hash: ${hash}`, "ok");
+        await unlockReport();
+      } catch (e) {
+        const details = e?.response?.data?.extras?.result_codes || e?.response?.data || null;
+        const msg = details ? `${e.message}\n\nDetails:\n${pretty(details)}` : e.message;
+        setStatus($("payStatus"), `Payment failed: ${msg}`, "err");
+      }
+    }
+
+    async function payWithDemoPayer(mode = "horizon") {
+      try {
+        if (!state.challenge) await requestChallenge({ forceNew: true });
+        const ch = state.challenge;
+        if (!ch?.challengeId) throw new Error("No challenge available.");
+        setStatus($("payStatus"), `Submitting a real testnet ${mode} tx via demo payer...`, "");
+        const { res, data } = await api("/api/demo-pay", {
+          method: "POST",
+          body: JSON.stringify({ challengeId: ch.challengeId, mode })
+        });
+        if (!res.ok) throw new Error(data?.message || data?.error || "Demo payment failed");
+        state.lastTxHash = data.txHash;
+        $("txHashInput").value = data.txHash;
+        $("txLink").href = data.explorerUrl || explorerTxUrl(data.txHash);
+        $("txLink").style.display = "inline";
+        setStatus($("payStatus"), `Testnet ${data.mode} tx submitted.\nTx hash: ${data.txHash}`, "ok");
+        await unlockReport();
+      } catch (e) {
+        setStatus($("payStatus"), `Demo payment failed: ${e.message}`, "err");
+      }
+    }
+
+    async function unlockReport() {
+      try {
+        const ch = state.challenge;
+        if (!ch?.challengeId) throw new Error("No challenge loaded. Request a challenge first.");
+        const txHash = $("txHashInput").value.trim();
+        if (!txHash) throw new Error("Missing transaction hash.");
+        setStatus($("unlockStatus"), "Verifying payment on-chain...", "");
+        const xPayment = btoa(JSON.stringify({
+          x402Version: 1,
+          scheme: "stellar-payment",
+          network: ch.network || "testnet",
+          challengeId: ch.challengeId,
+          txHash
+        }));
+        const { res, data } = await api(`/api/report?challengeId=${encodeURIComponent(ch.challengeId)}`, {
+          headers: { "X-PAYMENT": xPayment }
+        });
+        $("reportBox").textContent = pretty(data);
+        if (!res.ok) {
+          const reason = data?.verification?.reason || data?.message || "Verification failed";
+          setStatus($("unlockStatus"), `Unlock failed: ${reason}`, "err");
+          return;
+        }
+        state.lastTxHash = txHash;
+        $("txLink").href = explorerTxUrl(txHash);
+        $("txLink").style.display = "inline";
+        setStatus($("unlockStatus"), `Unlocked! Payment verified on-chain (${data?.receipt?.verificationMode || "horizon"}).\nTx: ${txHash}`, "ok");
+        await loadReceipts();
+      } catch (e) { setStatus($("unlockStatus"), `Unlock failed: ${e.message}`, "err"); }
+    }
+
+    async function loadReceipts() {
+      try {
+        const { res, data } = await api("/api/receipts");
+        if (!res.ok) throw new Error(data?.message || "Failed to load receipts");
+        $("receiptsBox").textContent = pretty(data);
+      } catch (e) { $("receiptsBox").textContent = pretty({ error: e.message }); }
+    }
+
+    async function copyChallenge() {
+      const payload = state.challenge || {};
+      await navigator.clipboard.writeText(pretty(payload));
+      setStatus($("payStatus"), "Challenge JSON copied to clipboard.", "ok");
+    }
+
+    $("btnConnect").addEventListener("click", connectWallet);
+    $("btnRefresh").addEventListener("click", loadConfig);
+    $("btnRequest").addEventListener("click", () => requestChallenge({ forceNew: false }));
+    $("btnNewChallenge").addEventListener("click", () => requestChallenge({ forceNew: true }));
+    $("btnPay").addEventListener("click", payWithFreighter);
+    $("btnDemoPay").addEventListener("click", () => payWithDemoPayer("horizon"));
+    $("btnDemoPaySoroban").addEventListener("click", () => payWithDemoPayer("soroban"));
+    $("btnUnlock").addEventListener("click", unlockReport);
+    $("btnReceipts").addEventListener("click", loadReceipts);
+    $("btnCopyChallenge").addEventListener("click", copyChallenge);
+
+    await loadConfig();
+    await loadReceipts();
+  </script>
+</body>
+</html>

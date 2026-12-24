@@ -1,0 +1,20 @@
+{
+  "name": "orbitpay-stellar",
+  "version": "0.2.0",
+  "private": true,
+  "description": "OrbitPay - x402-inspired paid API demo on Stellar testnet with optional Soroban access contract (Stellar Hacks: Full Orbit)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "demo:setup": "node scripts/demo-setup.js",
+    "demo:agent": "node scripts/agent-client.js",
+    "test": "node --test test/*.test.js",
+    "check": "node --check server.js && node --check scripts/demo-setup.js && node --check scripts/agent-client.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

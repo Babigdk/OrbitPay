@@ -1,0 +1,11 @@
+﻿node_modules/
+.env
+.env.generated
+data/receipts.json
+npm-debug.log*
+.DS_Store
+
+# Rust/Soroban build artifacts (the exact deployed WASM is committed under
+# contracts/orbitpay_access/artifacts/ so the on-chain WASM hash is reproducible)
+target/
+**/target/
