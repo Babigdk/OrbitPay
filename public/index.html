@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
   <title>OrbitPay on Stellar | Full Orbit Demo</title>
   <style>
     :root {
@@ -77,6 +79,13 @@
           <div class="k">Network</div><div class="v" id="walletNetwork">-</div>
         </div>
         <div id="walletMsg" class="status" style="margin-top:12px;">Tip: Fund your Freighter testnet account before paying.</div>
+        <div id="demoWalletHelp" class="callout" style="margin-top:10px; display:none;">
+          <strong>No Freighter extension in this browser?</strong> Use the testnet Demo Payer — it submits a real on-chain payment (or Soroban <code>pay()</code>) and unlocks through the same verification flow.
+          <div class="row" style="margin-top:8px;">
+            <button id="btnWalletDemoPay" class="secondary">Pay with Demo Payer (testnet)</button>
+            <button id="btnWalletDemoSoroban" class="secondary">Pay via Contract (demo)</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -104,7 +113,7 @@
         </div>
         <div id="payStatus" class="status" style="margin-top:12px;">Waiting for a challenge...</div>
         <div id="walletHelp" class="callout" style="margin-top:10px;">
-          <strong>No Freighter?</strong> Browser extensions don't run in in-app/WebView browsers. Open this page in Chrome/Edge/Firefox with <a href="https://freighter.app/" target="_blank" rel="noreferrer">Freighter</a> installed (Testnet), or use the <strong>Demo Payer</strong> buttons above (real testnet tx, server submits from a testnet-only demo account) or paste a tx hash from the CLI below.
+          <strong>No Freighter?</strong> Browser extensions don't run in in-app/WebView browsers. Open this page in Chrome/Edge/Firefox with <a href="https://freighter.app/" target="_blank" rel="noreferrer">Freighter</a> installed (Testnet), or use the <strong>Demo Payer</strong> buttons here / in the Wallet card (real testnet tx, server submits from a testnet-only demo account) or paste a tx hash from the CLI below.
         </div>
 
         <div class="divider"></div>
@@ -190,6 +199,8 @@
       const demoSorobanBtn = $("btnDemoPaySoroban");
       demoBtn.style.display = cfg.demoPayer?.enabled ? "inline" : "none";
       demoSorobanBtn.style.display = (cfg.demoPayer?.enabled && cfg.contract?.configured) ? "inline" : "none";
+      $("demoWalletHelp").style.display = cfg.demoPayer?.enabled ? "block" : "none";
+      $("btnWalletDemoSoroban").style.display = (cfg.demoPayer?.enabled && cfg.contract?.configured) ? "inline" : "none";
       if (cfg.demoPayer?.enabled) {
         demoBtn.title = `Submits a real testnet Horizon payment from ${cfg.demoPayer.publicKey}`;
         demoSorobanBtn.title = "Invokes pay(buyer, challenge_id) on the deployed Soroban contract";
@@ -250,7 +261,7 @@
           address = await window.freighter.requestAccess();
           network = window.freighter.getNetwork ? await window.freighter.getNetwork() : null;
         } else {
-          throw new Error("Freighter not detected. Install the Freighter extension and open this page in Chrome/Edge/Firefox (extensions don't work in in-app browsers), or use the Demo Payer / manual tx hash flow.");
+          throw new Error("Freighter not detected. This browser doesn't support extensions. Use the 'Pay with Demo Payer (testnet)' or 'Pay via Contract (demo)' buttons in the Wallet card (real testnet txs, no extension needed), or paste a tx hash manually.");
         }
         if (!address) throw new Error("No wallet address returned.");
         state.publicKey = address; state.network = network;
@@ -432,6 +443,8 @@
     $("btnPay").addEventListener("click", payWithFreighter);
     $("btnDemoPay").addEventListener("click", () => payWithDemoPayer("horizon"));
     $("btnDemoPaySoroban").addEventListener("click", () => payWithDemoPayer("soroban"));
+    $("btnWalletDemoPay").addEventListener("click", () => payWithDemoPayer("horizon"));
+    $("btnWalletDemoSoroban").addEventListener("click", () => payWithDemoPayer("soroban"));
     $("btnUnlock").addEventListener("click", unlockReport);
     $("btnReceipts").addEventListener("click", loadReceipts);
     $("btnCopyChallenge").addEventListener("click", copyChallenge);
