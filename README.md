@@ -2,6 +2,8 @@
 
 A runnable hackathon MVP that shows an **x402-inspired "paywall" for an API** on **Stellar testnet**, backed by **real on-chain verification**.
 
+**Public repo:** https://github.com/Babigdk/OrbitPay
+
 It supports two verification modes (plus `hybrid`, which accepts both):
 - **Horizon mode:** verify a direct Stellar payment tx on Horizon (destination, asset, amount, memo)
 - **Soroban mode:** verify a Soroban contract `pay(buyer, challenge_id)` tx on Soroban RPC and confirm on-chain contract state (`is_paid(challenge_id)`)
