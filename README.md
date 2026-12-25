@@ -274,6 +274,7 @@ The code reads all network settings from `.env`. For mainnet you would need to:
 
 ## Troubleshooting
 - **Varial/Freighter not detected:** install [Varial](https://varialwallet.com/) in a normal desktop browser, refresh, and set the wallet to Testnet; in in-app browsers use the Demo Payer buttons instead
+- **`Payment failed: Not Found` with Varial:** Varial defaults to `PUBLIC` (mainnet). Click the network selector in Varial, switch to **TESTNET**, fund your testnet account with Friendbot (`https://friendbot.stellar.org?addr=<YOUR_G...>`), then reconnect and retry. The UI now warns you before submitting if the wallet isn't on TESTNET.
 - **`op_no_trust`:** wallet must trust the asset issuer for non-XLM assets
 - **Payment verification failed:** confirm network=testnet, memo matches, amount/asset/destination match
 - **Soroban mode fails:** set `SOROBAN_CONTRACT_ID`, ensure tx hash is a Soroban `pay()` tx for the active challenge, and contract `is_paid(challenge_id)` is true

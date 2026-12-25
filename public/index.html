@@ -336,6 +336,23 @@
         if (!state.publicKey) await connectWallet();
         if (!state.publicKey) throw new Error("Wallet not connected.");
 
+        // Re-check the wallet's active network right before paying; Varial defaults to PUBLIC.
+        const api = walletApi || window.freighterApi || window.varialApi || window.freighter;
+        let liveNetwork = state.network;
+        if (api?.getNetworkDetails) {
+          const details = await api.getNetworkDetails();
+          liveNetwork = details?.network || liveNetwork;
+        } else if (api?.getNetwork) {
+          const net = await api.getNetwork();
+          liveNetwork = net?.network || (typeof net === "string" ? net : liveNetwork);
+        }
+        state.network = liveNetwork;
+        $("walletNetwork").textContent = liveNetwork || "Unknown (ensure Testnet)";
+        if (liveNetwork && liveNetwork !== "TESTNET") {
+          setStatus($("payStatus"), `Varial is set to ${liveNetwork}, but OrbitPay runs on TESTNET. Open Varial, switch its network to TESTNET, fund the account with Friendbot, then click "Connect Varial / Freighter" and "Pay with Varial" again. (Or use the Demo Payer buttons — real testnet txs, no wallet setup.)`, "warn");
+          return;
+        }
+
         setStatus($("payStatus"), "Building transaction...", "");
         const horizonUrl = ch.horizonUrl || state.config?.horizonUrl || "https://horizon-testnet.stellar.org";
         const server = new StellarSdk.Horizon.Server(horizonUrl);
@@ -350,7 +367,6 @@
         const xdr = tx.toXDR();
 
         setStatus($("payStatus"), "Requesting signature from Varial / Freighter...", "");
-        const api = walletApi || window.freighterApi || window.varialApi || window.freighter;
         let signedXdr = null;
         if (api?.signTransaction) {
           const signed = await api.signTransaction(xdr, {
@@ -377,7 +393,10 @@
         await unlockReport();
       } catch (e) {
         const details = e?.response?.data?.extras?.result_codes || e?.response?.data || null;
-        const msg = details ? `${e.message}\n\nDetails:\n${pretty(details)}` : e.message;
+        let msg = details ? `${e.message}\n\nDetails:\n${pretty(details)}` : e.message;
+        if (/not found|404/i.test(String(e?.message) + JSON.stringify(details || {}))) {
+          msg += "\n\nHint: 'Not Found' from Horizon usually means your Varial account isn't funded on TESTNET (use Friendbot) or the wallet is on PUBLIC/mainnet. Switch Varial to Testnet, fund it, then retry — or use the Demo Payer buttons.";
+        }
         setStatus($("payStatus"), `Payment failed: ${msg}`, "err");
       }
     }
