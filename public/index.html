@@ -6,6 +6,9 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <title>OrbitPay on Stellar | Full Orbit Demo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%237dd3fc'/><text x='16' y='22' text-anchor='middle' font-size='18' font-weight='bold' fill='%230b1020'>O</text></svg>" />
+  <!-- Varial SDK (formerly Freighter); exposes window.freighterApi for backwards compatibility -->
+  <script src="https://unpkg.com/@stellar/varial-sdk@7.0.0/build/index.min.js"></script>
   <style>
     :root {
       --bg: #0b1020; --panel: #141b2f; --panel2: #10172a; --text: #e8eefc; --muted: #a9b7d6;
@@ -68,9 +71,9 @@
 
       <div class="card">
         <h2>Wallet</h2>
-        <p class="small muted">Connect Freighter (testnet) for the Horizon payment flow. You can also paste any tx hash manually.</p>
+        <p class="small muted">Connect Varial (formerly Freighter, testnet) for the Horizon payment flow. You can also paste any tx hash manually.</p>
         <div class="row" style="margin: 10px 0;">
-          <button id="btnConnect">Connect Freighter</button>
+          <button id="btnConnect">Connect Varial / Freighter</button>
           <button id="btnRefresh" class="secondary">Refresh Config</button>
         </div>
         <div class="kv">
@@ -78,9 +81,9 @@
           <div class="k">Public key</div><div class="v mono" id="walletPubKey">-</div>
           <div class="k">Network</div><div class="v" id="walletNetwork">-</div>
         </div>
-        <div id="walletMsg" class="status" style="margin-top:12px;">Tip: Fund your Freighter testnet account before paying.</div>
+        <div id="walletMsg" class="status" style="margin-top:12px;">Tip: Fund your Varial testnet account before paying.</div>
         <div id="demoWalletHelp" class="callout" style="margin-top:10px; display:none;">
-          <strong>No Freighter extension in this browser?</strong> Use the testnet Demo Payer — it submits a real on-chain payment (or Soroban <code>pay()</code>) and unlocks through the same verification flow.
+          <strong>No Varial extension in this browser?</strong> Use the testnet Demo Payer — it submits a real on-chain payment (or Soroban <code>pay()</code>) and unlocks through the same verification flow.
           <div class="row" style="margin-top:8px;">
             <button id="btnWalletDemoPay" class="secondary">Pay with Demo Payer (testnet)</button>
             <button id="btnWalletDemoSoroban" class="secondary">Pay via Contract (demo)</button>
@@ -104,23 +107,23 @@
 
         <div class="divider"></div>
         <h2>2) Pay on Stellar testnet</h2>
-        <p class="small muted">Default flow: pay the challenge via Freighter (classic Stellar payment). The server verifies the memo, destination, asset, and amount on Horizon.</p>
+        <p class="small muted">Default flow: pay the challenge via Varial / Freighter (classic Stellar payment). The server verifies the memo, destination, asset, and amount on Horizon.</p>
         <div class="row">
-          <button id="btnPay">Pay with Freighter</button>
+          <button id="btnPay">Pay with Varial</button>
           <button id="btnDemoPay" class="secondary" style="display:none">Pay with Demo Payer (testnet)</button>
           <button id="btnDemoPaySoroban" class="secondary" style="display:none">Pay via Contract (demo)</button>
           <button id="btnCopyChallenge" class="secondary">Copy Challenge JSON</button>
         </div>
         <div id="payStatus" class="status" style="margin-top:12px;">Waiting for a challenge...</div>
         <div id="walletHelp" class="callout" style="margin-top:10px;">
-          <strong>No Freighter?</strong> Browser extensions don't run in in-app/WebView browsers. Open this page in Chrome/Edge/Firefox with <a href="https://freighter.app/" target="_blank" rel="noreferrer">Freighter</a> installed (Testnet), or use the <strong>Demo Payer</strong> buttons here / in the Wallet card (real testnet tx, server submits from a testnet-only demo account) or paste a tx hash from the CLI below.
+          <strong>No Varial extension?</strong> Browser extensions don't run in in-app/WebView browsers. Open this page in Chrome/Edge/Firefox with <a href="https://varialwallet.com/" target="_blank" rel="noreferrer">Varial</a> (formerly Freighter) installed and set to Testnet, or use the <strong>Demo Payer</strong> buttons here / in the Wallet card (real testnet tx, server submits from a testnet-only demo account) or paste a tx hash from the CLI below.
         </div>
 
         <div class="divider"></div>
         <h2>3) Unlock with tx hash</h2>
         <div class="field">
           <label for="txHashInput">Stellar transaction hash (Horizon payment tx or Soroban contract tx)</label>
-          <input id="txHashInput" placeholder="Paste tx hash (auto-filled after Freighter payment)" />
+          <input id="txHashInput" placeholder="Paste tx hash (auto-filled after Varial payment)" />
         </div>
         <div class="row">
           <button id="btnUnlock">Verify & Unlock Report</button>
@@ -157,9 +160,11 @@
 
   <script type="module">
     import * as StellarSdk from "https://esm.sh/@stellar/stellar-sdk@17.5.0?bundle";
-    let freighter = null;
-    try { freighter = await import("https://esm.sh/@stellar/freighter-api@3.1.0?bundle"); }
-    catch (e) { console.warn("Freighter API module failed to load; fallback to injected API if available.", e); }
+    // Varial SDK v7 (formerly @stellar/freighter-api) exposes window.freighterApi.
+    let walletApi = window.freighterApi || window.varialApi || window.freighter || null;
+    try {
+      if (!walletApi) walletApi = await import("https://esm.sh/@stellar/varial-sdk@7.0.0?bundle");
+    } catch (e) { console.warn("Varial SDK module failed to load; fallback to injected API if available.", e); }
 
     const $ = (id) => document.getElementById(id);
     const state = { config: null, challenge: null, publicKey: null, network: null, lastTxHash: null };
@@ -213,7 +218,7 @@
           panel.innerHTML = `<strong>Soroban contract mode is configured.</strong><br/>
             Contract ID: <span class="mono">${cfg.contract.id}</span><br/>
             Verify by submitting a Soroban tx hash for <code>pay(buyer, challenge_id)</code>. The server checks tx success on Soroban RPC and confirms <code>is_paid(challenge_id)</code> on-chain.<br/>
-            <span class="muted">"Pay with Freighter" uses the Horizon direct-payment flow. Use "Pay via Contract (demo)" or the CLI below for Soroban payments.</span><br/><br/>
+            <span class="muted">"Pay with Varial" uses the Horizon direct-payment flow. Use "Pay via Contract (demo)" or the CLI below for Soroban payments.</span><br/><br/>
             <span class="muted">CLI (after copying a Challenge ID from the 402 response):</span><br/>
             <code>stellar contract invoke --id ${cfg.contract.id} --source-account &lt;buyer&gt; --network testnet -- pay --buyer &lt;BUYER_G...&gt; --challenge_id &lt;CHALLENGE_ID&gt;</code>`;
         } else {
@@ -247,28 +252,36 @@
 
     async function connectWallet() {
       try {
-        let address = null, network = null;
-        if (freighter?.requestAccess) {
-          const access = await freighter.requestAccess();
-          if (access.error) throw new Error(access.error.message || "Freighter access denied");
-          address = access.address;
-          if (freighter.getNetwork) { const net = await freighter.getNetwork(); network = net.network || net.error?.message || null; }
-        } else if (window.freighterApi?.requestAccess) {
-          const access = await window.freighterApi.requestAccess();
-          address = access.address || access?.publicKey || null;
-          if (window.freighterApi.getNetwork) { const net = await window.freighterApi.getNetwork(); network = net.network || null; }
-        } else if (window.freighter?.requestAccess) {
-          address = await window.freighter.requestAccess();
-          network = window.freighter.getNetwork ? await window.freighter.getNetwork() : null;
-        } else {
-          throw new Error("Freighter not detected. This browser doesn't support extensions. Use the 'Pay with Demo Payer (testnet)' or 'Pay via Contract (demo)' buttons in the Wallet card (real testnet txs, no extension needed), or paste a tx hash manually.");
+        const api = walletApi || window.freighterApi || window.varialApi || window.freighter;
+        if (!api?.requestAccess) {
+          throw new Error("Varial/Freighter not detected. This browser doesn't support extensions (or the Varial SDK script didn't load). Use the 'Pay with Demo Payer (testnet)' or 'Pay via Contract (demo)' buttons in the Wallet card — real testnet txs, no extension needed — or paste a tx hash manually.");
         }
+        if (api.isConnected) {
+          const conn = await api.isConnected();
+          if (conn?.error) throw new Error(conn.error.message || "Wallet bridge error");
+          if (conn?.isConnected === false) {
+            throw new Error("Varial extension is not connected to this page. Reload the page with the extension enabled, or use the Demo Payer buttons below.");
+          }
+        }
+        const access = await api.requestAccess();
+        if (access?.error) throw new Error(access.error.message || "Wallet access denied");
+        const address = access?.address || access?.publicKey || null;
         if (!address) throw new Error("No wallet address returned.");
+        let network = null;
+        if (api.getNetworkDetails) {
+          const details = await api.getNetworkDetails();
+          network = details?.network || null;
+        } else if (api.getNetwork) {
+          const net = await api.getNetwork();
+          network = net?.network || (typeof net === "string" ? net : null);
+        }
         state.publicKey = address; state.network = network;
         $("walletStatus").textContent = "Connected";
         $("walletPubKey").textContent = address;
         $("walletNetwork").textContent = network || "Unknown (ensure Testnet)";
-        setStatus($("walletMsg"), "Wallet connected. Request a challenge, then pay.", "ok");
+        setStatus($("walletMsg"), network && network !== "TESTNET"
+          ? `Connected to ${network}. Switch Varial to TESTNET before paying.`
+          : "Wallet connected (TESTNET). Request a challenge, then pay.", network && network !== "TESTNET" ? "warn" : "ok");
       } catch (e) { setStatus($("walletMsg"), `Wallet connect failed: ${e.message}`, "err"); }
     }
 
@@ -336,19 +349,19 @@
           .build();
         const xdr = tx.toXDR();
 
-        setStatus($("payStatus"), "Requesting signature from Freighter...", "");
+        setStatus($("payStatus"), "Requesting signature from Varial / Freighter...", "");
+        const api = walletApi || window.freighterApi || window.varialApi || window.freighter;
         let signedXdr = null;
-        if (freighter?.signTransaction) {
-          const signed = await freighter.signTransaction(xdr, { networkPassphrase: StellarSdk.Networks.TESTNET, address: state.publicKey });
-          if (signed.error) throw new Error(signed.error.message || "Freighter signing failed");
-          signedXdr = signed.signedTxXdr;
-        } else if (window.freighterApi?.signTransaction) {
-          const signed = await window.freighterApi.signTransaction(xdr, { networkPassphrase: StellarSdk.Networks.TESTNET, accountToSign: state.publicKey });
-          signedXdr = signed.signedTxXdr || signed;
-        } else if (window.freighter?.signTransaction) {
-          signedXdr = await window.freighter.signTransaction(xdr, "TESTNET");
+        if (api?.signTransaction) {
+          const signed = await api.signTransaction(xdr, {
+            network: "TESTNET",
+            networkPassphrase: StellarSdk.Networks.TESTNET,
+            address: state.publicKey
+          });
+          if (signed?.error) throw new Error(signed.error.message || "Wallet signing failed");
+          signedXdr = signed?.signedTxXdr || signed;
         } else {
-          throw new Error("No Freighter signing API found. Paste a tx hash manually after paying in wallet.");
+          throw new Error("No Varial/Freighter signing API found. Paste a tx hash manually after paying in wallet.");
         }
         if (!signedXdr) throw new Error("No signed transaction returned.");
 

@@ -11,7 +11,7 @@ Show a working x402-inspired paid API flow on Stellar testnet with both Horizon 
 - `npm install`
 - Copy `.env.example` to `.env` (uses deployed contract `CAV2TQGN4HZQY72RLYAETRG4GME54RPYGV5LMTGZYVNLKXYXVFQLZLJG`, merchant `GAVZOIEUSXJBLRBTJNDQV2W5B62EOVPSVJLRSOOV6ZPF4GW4VETCDHS4`, `PAYMENT_MODE=hybrid`)
 - `npm start` and open http://localhost:3000
-- Have Freighter installed, set to **Testnet**, and funded (or configure `DEMO_PAYER_SECRET_KEY` in `.env` for the no-extension fallback buttons)
+- Have Varial (formerly Freighter) installed, set to **Testnet**, and funded (or configure `DEMO_PAYER_SECRET_KEY` in `.env` for the no-extension fallback buttons)
 - Optional: fund a CLI buyer identity for the Soroban segment:
   `stellar keys generate orbitpay-buyer --network testnet && stellar keys fund orbitpay-buyer --network testnet`
 
@@ -24,7 +24,7 @@ Show a working x402-inspired paid API flow on Stellar testnet with both Horizon 
    - Click "Request /api/report".
    - Show HTTP 402 challenge JSON (amount, asset, destination, memo, challengeId) and the `PAYMENT-REQUIRED` x402-style header.
 4. **Pay on-chain (30-45s)**
-   - Click "Pay with Freighter".
+   - Click "Pay with Varial".
    - Approve transaction.
    - Show tx hash appears in UI.
 5. **Unlock (20s)**

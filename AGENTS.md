@@ -29,16 +29,16 @@ OrbitPay — x402-inspired paid API demo on Stellar testnet, with a deployed Sor
 - Copy `.env.generated` to `.env`. That new merchant does **not** match the pre-deployed contract; deploy your own contract with that merchant if you want Soroban mode.
 
 ## Demo (Horizon mode)
-1. Connect Freighter (Testnet, funded), or skip wallet and use the Demo Payer buttons below
+1. Connect Varial / Freighter (Testnet, funded), or skip wallet and use the Demo Payer buttons below
 2. Click `Request /api/report` (returns 402 challenge)
-3. Click `Pay with Freighter` (or `Pay with Demo Payer (testnet)` / `Pay via Contract (demo)`)
+3. Click `Pay with Varial` (or `Pay with Demo Payer (testnet)` / `Pay via Contract (demo)`)
 4. App retries with tx hash and unlocks the report
 5. Use the tx hash / explorer link as Stellar proof
 
 ### No-extension fallback (in-app/WebView browsers)
 - Extensions don't run in in-app browsers. Set `DEMO_PAYER_SECRET_KEY` to a funded **testnet** keypair in `.env` (gitignored, disabled on mainnet) and restart the server.
 - UI shows `Pay with Demo Payer (testnet)` (real Horizon payment) and `Pay via Contract (demo)` (real Soroban `pay()` call). Both still verify through `/api/report`.
-- Alternatively, use a normal Chrome/Edge/Firefox browser with Freighter installed, or paste a CLI-generated tx hash manually.
+- Alternatively, use a normal Chrome/Edge/Firefox browser with Varial (formerly Freighter) installed and set to Testnet, or paste a CLI-generated tx hash manually.
 
 ### Agent client & tests
 - `npm test` runs offline API/header smoke tests (`node --test test/*.test.js`; uses a temp `DATA_DIR`, no network needed).

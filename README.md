@@ -25,7 +25,7 @@ Both modes were verified end-to-end on Stellar testnet. The Soroban access contr
 ## What's real vs mocked (honest)
 **Real / working now**
 - Stellar testnet integration (Horizon + Soroban RPC)
-- Real Horizon payment flow (Freighter or any wallet -> submit tx -> verify on Horizon)
+- Real Horizon payment flow (Varial / Freighter or any wallet -> submit tx -> verify on Horizon)
 - Real Soroban contract deployed on testnet (`CAV2TQ...`), `pay()` transfers 1 XLM via the native XLM SAC and records an on-chain receipt
 - Server-side Soroban verification: decodes the tx XDR to require `pay()` on the configured contract for the exact challenge ID, checks RPC tx status `SUCCESS`, and simulates `is_paid(challenge_id)`
 - 402 challenge + unlock flow, local receipt log, web UI
@@ -34,7 +34,7 @@ Both modes were verified end-to-end on Stellar testnet. The Soroban access contr
 - No production auth, rate limiting, or database (JSON file store)
 - x402-style headers (`PAYMENT-REQUIRED`, `X-PAYMENT`, `PAYMENT-RESPONSE`) follow the *pattern* of x402, not the official x402 wire/protocol spec
 - Horizon-mode replay protection is basic (memo/challenge checks + local state)
-- Browser "Pay with Freighter" uses direct Horizon payment; Soroban `pay()` is invoked via Stellar CLI / wallet tooling (or the optional testnet Demo Payer), then its tx hash is pasted into the UI
+- Browser "Pay with Varial" uses direct Horizon payment via `@stellar/varial-sdk@7` (the 2026 rename of Freighter, which keeps `window.freighterApi`); Soroban `pay()` is invoked via Stellar CLI / wallet tooling (or the optional testnet Demo Payer), then its tx hash is pasted into the UI
 - Optional `DEMO_PAYER_SECRET_KEY` enables one-click testnet demo payments when browser extensions aren't available; it submits real on-chain txs and is disabled on mainnet
 - "USDC/EURC" are configurable test assets unless you provide real issuer addresses
 
@@ -70,7 +70,7 @@ All of the following are real testnet artifacts:
 
 ## Repo structure
 - `server.js` — Express API, x402-style 402 challenge headers, Horizon/Soroban verification
-- `public/index.html` — demo UI (Freighter + no-extension demo payer + manual tx hash)
+- `public/index.html` — demo UI (Varial/Freighter SDK + no-extension demo payer + manual tx hash)
 - `scripts/agent-client.js` — autonomous agent client (402 -> pay on-chain -> `X-PAYMENT` retry)
 - `scripts/demo-setup.js` — creates/funds a fresh testnet merchant account and writes `.env.generated`
 - `test/smoke.test.js` — offline API/header test suite (`npm test`)
@@ -81,7 +81,7 @@ All of the following are real testnet artifacts:
 
 ## Prerequisites
 - Node.js 18+ (tested on Node 22 / 26)
-- Freighter wallet (for Horizon browser payment demo)
+- Varial wallet (formerly Freighter; browser extension set to Testnet, for the Horizon browser payment demo)
 - Internet access (Horizon/Friendbot/Soroban RPC)
 
 For contract build/deploy (optional — contract is already deployed on testnet):
@@ -123,17 +123,17 @@ npm.cmd start
 ```
 
 ## Demo flow (judge-friendly)
-1. Open the app and click **Connect Freighter** (Testnet, funded)
+1. Open the app and click **Connect Varial / Freighter** (Testnet, funded)
 2. Click **Request /api/report** (or it auto-issues a challenge)
 3. Server returns `402` with challenge details (amount/asset/memo/destination/challengeId)
-4. **Horizon flow:** click **Pay with Freighter** -> app submits tx and retries with tx hash -> server verifies on Horizon and returns the unlocked report + receipt
+4. **Horizon flow:** click **Pay with Varial** -> app submits tx and retries with tx hash -> server verifies on Horizon and returns the unlocked report + receipt
 5. **Soroban flow:** copy the `challengeId` from the 402 response, invoke contract `pay()` for it (CLI below), paste the Soroban tx hash into the UI, click **Verify & Unlock Report** -> server verifies contract call + `is_paid` on-chain
 
-### Paying without Freighter (in-app / WebView browsers)
-Browser extensions don't run inside OpenCode's in-app browser. Three ways to demo without Freighter:
+### Paying without Varial / Freighter (in-app / WebView browsers)
+Browser extensions don't run inside OpenCode's in-app browser. Three ways to demo without a wallet extension:
 1. **Demo Payer buttons** (easiest): set `DEMO_PAYER_SECRET_KEY` in `.env` to a funded **testnet** keypair, restart the server, then click **Pay with Demo Payer (testnet)** or **Pay via Contract (demo)**. The server submits a real on-chain Horizon payment or Soroban `pay()` call and the UI still verifies the resulting tx hash through `/api/report`. Disabled automatically on mainnet; no secret is committed.
 2. **CLI payment + manual tx hash:** request a challenge, copy `challengeId` and `memo`, submit a payment via Stellar CLI / any wallet, then paste the tx hash into the UI.
-3. **Use a regular browser:** open `http://localhost:3000` in Chrome/Edge/Firefox with [Freighter](https://freighter.app/) installed and set to Testnet.
+3. **Use a regular browser:** open `http://localhost:3000` in Chrome/Edge/Firefox with [Varial](https://varialwallet.com/) (formerly Freighter) installed and set to Testnet.
 
 Example testnet demo payer setup (optional):
 ```bash
@@ -242,7 +242,7 @@ See `.env.example` for full list. Key ones:
 - `SOROBAN_RPC_URL=https://soroban-testnet.stellar.org`
 - `SOROBAN_CONTRACT_ID=...` (required for soroban mode)
 - `SOROBAN_PRICE_STROOPS=10000000`
-- `DEMO_PAYER_SECRET_KEY=` (optional, testnet only — enables one-click demo payments when Freighter isn't available)
+- `DEMO_PAYER_SECRET_KEY=` (optional, testnet only — enables one-click demo payments when Varial/Freighter isn't available)
 - `AGENT_SECRET_KEY=` (optional, testnet only — wallet used by `npm run demo:agent`; falls back to `DEMO_PAYER_SECRET_KEY`)
 
 ## API (for agents / programmatic clients)
@@ -273,7 +273,7 @@ The code reads all network settings from `.env`. For mainnet you would need to:
 - replace the JSON receipt store with a real database and add auth/rate limiting before production use
 
 ## Troubleshooting
-- **Freighter not detected:** install Freighter and refresh; set network to Testnet
+- **Varial/Freighter not detected:** install [Varial](https://varialwallet.com/) in a normal desktop browser, refresh, and set the wallet to Testnet; in in-app browsers use the Demo Payer buttons instead
 - **`op_no_trust`:** wallet must trust the asset issuer for non-XLM assets
 - **Payment verification failed:** confirm network=testnet, memo matches, amount/asset/destination match
 - **Soroban mode fails:** set `SOROBAN_CONTRACT_ID`, ensure tx hash is a Soroban `pay()` tx for the active challenge, and contract `is_paid(challenge_id)` is true
