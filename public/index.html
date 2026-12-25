@@ -204,7 +204,7 @@
       const demoSorobanBtn = $("btnDemoPaySoroban");
       demoBtn.style.display = cfg.demoPayer?.enabled ? "inline" : "none";
       demoSorobanBtn.style.display = (cfg.demoPayer?.enabled && cfg.contract?.configured) ? "inline" : "none";
-      $("demoWalletHelp").style.display = cfg.demoPayer?.enabled ? "block" : "none";
+      refreshDemoWalletHelp();
       $("btnWalletDemoSoroban").style.display = (cfg.demoPayer?.enabled && cfg.contract?.configured) ? "inline" : "none";
       if (cfg.demoPayer?.enabled) {
         demoBtn.title = `Submits a real testnet Horizon payment from ${cfg.demoPayer.publicKey}`;
@@ -250,6 +250,28 @@
       } catch (e) { setStatus($("walletMsg"), `Config load failed: ${e.message}`, "err"); }
     }
 
+    async function readWalletNetwork(api) {
+      let name = null, passphrase = null, horizonUrl = null;
+      if (api?.getNetworkDetails) {
+        const details = await api.getNetworkDetails();
+        if (details?.error) throw new Error(details.error.message || "Wallet network lookup failed");
+        name = details.network || null;
+        passphrase = details.networkPassphrase || null;
+        horizonUrl = details.networkUrl || null;
+      } else if (api?.getNetwork) {
+        const net = await api.getNetwork();
+        name = net?.network || (typeof net === "string" ? net : null);
+        passphrase = net?.networkPassphrase || null;
+      }
+      const isTestnet = passphrase ? passphrase === StellarSdk.Networks.TESTNET : (!name || name === "TESTNET");
+      return { name, passphrase, horizonUrl, isTestnet, label: [name, horizonUrl].filter(Boolean).join(" — ") || null };
+    }
+
+    function refreshDemoWalletHelp() {
+      const showDemo = !!state.config?.demoPayer?.enabled && (!state.publicKey || state.network && state.network !== "TESTNET");
+      $("demoWalletHelp").style.display = showDemo ? "block" : "none";
+    }
+
     async function connectWallet() {
       try {
         const api = walletApi || window.freighterApi || window.varialApi || window.freighter;
@@ -267,21 +289,15 @@
         if (access?.error) throw new Error(access.error.message || "Wallet access denied");
         const address = access?.address || access?.publicKey || null;
         if (!address) throw new Error("No wallet address returned.");
-        let network = null;
-        if (api.getNetworkDetails) {
-          const details = await api.getNetworkDetails();
-          network = details?.network || null;
-        } else if (api.getNetwork) {
-          const net = await api.getNetwork();
-          network = net?.network || (typeof net === "string" ? net : null);
-        }
-        state.publicKey = address; state.network = network;
+        const netInfo = await readWalletNetwork(api);
+        state.publicKey = address; state.network = netInfo.name;
         $("walletStatus").textContent = "Connected";
         $("walletPubKey").textContent = address;
-        $("walletNetwork").textContent = network || "Unknown (ensure Testnet)";
-        setStatus($("walletMsg"), network && network !== "TESTNET"
-          ? `Connected to ${network}. Switch Varial to TESTNET before paying.`
-          : "Wallet connected (TESTNET). Request a challenge, then pay.", network && network !== "TESTNET" ? "warn" : "ok");
+        $("walletNetwork").textContent = netInfo.label || "Unknown (ensure Testnet)";
+        refreshDemoWalletHelp();
+        setStatus($("walletMsg"), netInfo.name && !netInfo.isTestnet
+          ? `Connected to ${netInfo.label}. Switch Varial to TESTNET before paying: open the Varial popup, click the globe icon at the top (or Settings → Network), and choose Testnet.`
+          : "Wallet connected (TESTNET). Request a challenge, then pay.", netInfo.name && !netInfo.isTestnet ? "warn" : "ok");
       } catch (e) { setStatus($("walletMsg"), `Wallet connect failed: ${e.message}`, "err"); }
     }
 
@@ -338,18 +354,12 @@
 
         // Re-check the wallet's active network right before paying; Varial defaults to PUBLIC.
         const api = walletApi || window.freighterApi || window.varialApi || window.freighter;
-        let liveNetwork = state.network;
-        if (api?.getNetworkDetails) {
-          const details = await api.getNetworkDetails();
-          liveNetwork = details?.network || liveNetwork;
-        } else if (api?.getNetwork) {
-          const net = await api.getNetwork();
-          liveNetwork = net?.network || (typeof net === "string" ? net : liveNetwork);
-        }
-        state.network = liveNetwork;
-        $("walletNetwork").textContent = liveNetwork || "Unknown (ensure Testnet)";
-        if (liveNetwork && liveNetwork !== "TESTNET") {
-          setStatus($("payStatus"), `Varial is set to ${liveNetwork}, but OrbitPay runs on TESTNET. Open Varial, switch its network to TESTNET, fund the account with Friendbot, then click "Connect Varial / Freighter" and "Pay with Varial" again. (Or use the Demo Payer buttons — real testnet txs, no wallet setup.)`, "warn");
+        const netInfo = await readWalletNetwork(api);
+        state.network = netInfo.name;
+        $("walletNetwork").textContent = netInfo.label || "Unknown (ensure Testnet)";
+        refreshDemoWalletHelp();
+        if (netInfo.name && !netInfo.isTestnet) {
+          setStatus($("payStatus"), `Varial is set to ${netInfo.label}, but OrbitPay runs on TESTNET. In the Varial extension popup, click the globe icon at the top (or Settings → Network) and choose Testnet. Then click "Connect Varial / Freighter" and "Pay with Varial" again. (Or use the Demo Payer buttons — real testnet txs, no wallet setup.)`, "warn");
           return;
         }
 
