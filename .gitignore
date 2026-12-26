@@ -9,3 +9,5 @@ npm-debug.log*
 # contracts/orbitpay_access/artifacts/ so the on-chain WASM hash is reproducible)
 target/
 **/target/
+.vercel
+.env*

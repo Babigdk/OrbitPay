@@ -31,7 +31,7 @@ Both modes were verified end-to-end on Stellar testnet. The Soroban access contr
 - 402 challenge + unlock flow, local receipt log, web UI
 
 **MVP / simplified**
-- No production auth, rate limiting, or database (JSON file store)
+- No production auth, rate limiting, or database (JSON file store; ephemeral `/tmp` on Vercel)
 - x402-style headers (`PAYMENT-REQUIRED`, `X-PAYMENT`, `PAYMENT-RESPONSE`) follow the *pattern* of x402, not the official x402 wire/protocol spec
 - Horizon-mode replay protection is basic (memo/challenge checks + local state)
 - Browser "Pay with Varial" uses direct Horizon payment via `@stellar/varial-sdk@7` (the 2026 rename of Freighter, which keeps `window.freighterApi`); Soroban `pay()` is invoked via Stellar CLI / wallet tooling (or the optional testnet Demo Payer), then its tx hash is pasted into the UI
@@ -122,6 +122,17 @@ npm.cmd install
 npm.cmd run demo:setup
 npm.cmd start
 ```
+
+## Deploy to Vercel (live demo)
+The Express app doubles as a Vercel Function (`export default app` in `server.js`); no `vercel.json` is needed.
+
+1. Import https://github.com/Babigdk/OrbitPay into Vercel (or run `vercel link`).
+2. Add the same env vars as `.env.example` to Vercel **Production** and **Preview** (never commit secrets). Only `MERCHANT_PUBLIC_KEY` is required; add `SOROBAN_CONTRACT_ID` + `PAYMENT_MODE=hybrid` for Soroban verification, and optionally `DEMO_PAYER_SECRET_KEY` (testnet only, stored as a Vercel Secret) for in-app browser demo payments.
+3. Deploy with `vercel --prod` (or Git push to `main` once the repo is connected).
+
+Serverless notes:
+- When `VERCEL` is set (or `STATELESS_CHALLENGES=1`), challenge IDs embed their expiry/asset/memo so any function instance can verify a payment without shared filesystem state.
+- Receipt logging uses `/tmp/orbitpay-data` on Vercel (ephemeral per instance); `data/receipts.json` is used locally. On-chain proof (Horizon tx / Soroban `is_paid`) is the source of truth in both modes.
 
 ## Demo flow (judge-friendly)
 1. Open the app and click **Connect Varial / Freighter** (Testnet, funded)

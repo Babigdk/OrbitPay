@@ -44,7 +44,10 @@ function demoPayerEnabled() {
   return Boolean(demoPayerKeypair);
 }
 
-const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(__dirname, "data");
+// Vercel Functions have a read-only filesystem except /tmp; local runs use ./data.
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : (process.env.VERCEL ? "/tmp/orbitpay-data" : path.join(__dirname, "data"));
 const STORE_PATH = path.join(DATA_DIR, "receipts.json");
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -165,6 +168,20 @@ function expectedSorobanTokenContractId() {
   }
 }
 
+function useStatelessChallenges() {
+  return Boolean(process.env.VERCEL || process.env.STATELESS_CHALLENGES === "1");
+}
+
+function contractInfo() {
+  return sorobanConfigured() ? {
+    id: SOROBAN_CONTRACT_ID,
+    rpcUrl: SOROBAN_RPC_URL,
+    method: "pay",
+    expectedTokenContractId: expectedSorobanTokenContractId() || null,
+    expectedPriceStroops: SOROBAN_PRICE_STROOPS
+  } : null;
+}
+
 function makeChallenge(assetChoice) {
   const accepted = listAcceptedAssets();
   const selected =
@@ -187,19 +204,46 @@ function makeChallenge(assetChoice) {
     createdAt: nowIso(),
     expiresAt: new Date(Date.now() + CHALLENGE_TTL_MINUTES * 60 * 1000).toISOString(),
     paymentMode: PAYMENT_MODE,
-    contract: sorobanConfigured() ? {
-      id: SOROBAN_CONTRACT_ID,
-      rpcUrl: SOROBAN_RPC_URL,
-      method: "pay",
-      expectedTokenContractId: expectedSorobanTokenContractId() || null,
-      expectedPriceStroops: SOROBAN_PRICE_STROOPS
-    } : null
+    contract: contractInfo()
   };
+  // On serverless hosts, different invocations may not share /tmp state.
+  // Encode the challenge parameters in the ID so any instance can verify the payment.
+  if (useStatelessChallenges()) {
+    const assetIndex = Math.max(0, accepted.findIndex((a) => a.code === selected.code && a.issuer === selected.issuer));
+    const expSec = Math.floor(new Date(challenge.expiresAt).getTime() / 1000).toString(36);
+    const memoHex = challenge.memo.slice("orbitpay:".length);
+    challenge.challengeId = `orb_${expSec}_${memoHex}_${assetIndex.toString(36)}`;
+  }
   return challenge;
 }
 
 function getChallenge(store, challengeId) {
-  return store.challenges.find((c) => c.challengeId === challengeId) || null;
+  if (!challengeId) return null;
+  const found = store.challenges.find((c) => c.challengeId === challengeId);
+  if (found) return found;
+  if (!useStatelessChallenges() || !MERCHANT_PUBLIC_KEY) return null;
+  const m = /^orb_([0-9a-z]+)_([0-9a-f]{8})_([0-9a-z]+)$/i.exec(String(challengeId));
+  if (!m) return null;
+  const expiresAt = new Date(parseInt(m[1], 36) * 1000).toISOString();
+  const asset = listAcceptedAssets()[parseInt(m[3], 36)];
+  if (!asset || !Number.isFinite(new Date(expiresAt).getTime())) return null;
+  return {
+    challengeId,
+    resource: "/api/report",
+    amount: String(PRICE_AMOUNT),
+    assetCode: asset.code,
+    assetIssuer: asset.issuer,
+    assetType: asset.type,
+    destination: MERCHANT_PUBLIC_KEY,
+    memo: `orbitpay:${m[2].toLowerCase()}`,
+    network: NETWORK,
+    horizonUrl: HORIZON_URL,
+    status: "pending",
+    createdAt: expiresAt,
+    expiresAt,
+    paymentMode: PAYMENT_MODE,
+    contract: contractInfo()
+  };
 }
 
 function upsertChallenge(store, challenge) {
@@ -950,11 +994,22 @@ function buildReport(challenge) {
   };
 }
 
-app.listen(PORT, () => {
-  console.log(`OrbitPay running on http://localhost:${PORT}`);
-  console.log(`Network: ${NETWORK} | Horizon: ${HORIZON_URL}`);
-  console.log(`Payment mode: ${PAYMENT_MODE} | Soroban configured: ${sorobanConfigured()}`);
-  if (sorobanConfigured()) console.log(`Soroban contract: ${SOROBAN_CONTRACT_ID}`);
-  console.log(`Merchant configured: ${Boolean(MERCHANT_PUBLIC_KEY)}`);
-  console.log(`Demo payer (testnet convenience): ${demoPayerEnabled() ? demoPayerKeypair.publicKey() : "disabled"}`);
+// Return JSON errors cleanly on serverless hosts (Vercel resets the instance otherwise).
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  console.error("OrbitPay request error:", err);
+  res.status(500).json({ error: "internal_error", message: "Unexpected server error." });
 });
+
+export default app;
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`OrbitPay running on http://localhost:${PORT}`);
+    console.log(`Network: ${NETWORK} | Horizon: ${HORIZON_URL}`);
+    console.log(`Payment mode: ${PAYMENT_MODE} | Soroban configured: ${sorobanConfigured()}`);
+    if (sorobanConfigured()) console.log(`Soroban contract: ${SOROBAN_CONTRACT_ID}`);
+    console.log(`Merchant configured: ${Boolean(MERCHANT_PUBLIC_KEY)}`);
+    console.log(`Demo payer (testnet convenience): ${demoPayerEnabled() ? demoPayerKeypair.publicKey() : "disabled"}`);
+  });
+}
