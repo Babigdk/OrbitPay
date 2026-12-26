@@ -3,6 +3,7 @@
 A runnable hackathon MVP that shows an **x402-inspired "paywall" for an API** on **Stellar testnet**, backed by **real on-chain verification**.
 
 **Public repo:** https://github.com/Babigdk/OrbitPay
+**Live Vercel demo:** https://orbitpay-sand.vercel.app
 
 It supports two verification modes (plus `hybrid`, which accepts both):
 - **Horizon mode:** verify a direct Stellar payment tx on Horizon (destination, asset, amount, memo)
@@ -62,6 +63,8 @@ All of the following are real testnet artifacts:
 - Horizon demo-payer payment (verified unlock): `d9a54255224a61fb4388937242b8d9d68089c69293eb0d58eecf0018c04c3338`
 - Agent client Horizon payment (`X-PAYMENT` retry): `f6e83ead88f680cefb741322d2d0c8563c1566654a1f6bdfa31fb8653cc5c979`
 - Agent client Soroban `pay()` (`X-PAYMENT` retry): `60f4c012bec81592e8acb9465537f90a15ce5037b30c5f46798c17644d30251f`
+- Vercel deployment Horizon unlock: `1982bdc56e5a804c865b40fa9871f461dd233a93639173324650e164be715130`
+- Vercel deployment Soroban `pay()` unlock: `5f133c79e55825e27c3136a3afcd5ed698bcd4e9f4fc41ef958ed653691b257b`
 
 ## How it runs on Stellar
 - **Network:** Stellar Testnet
