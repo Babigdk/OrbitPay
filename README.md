@@ -1,5 +1,9 @@
 ﻿# OrbitPay (Stellar) — Paid API + Soroban access contract (Full Orbit)
 
+<p align="left">
+  <img src="public/logo.svg" alt="OrbitPay logo" width="96" height="96" />
+</p>
+
 A runnable hackathon MVP that shows an **x402-inspired "paywall" for an API** on **Stellar testnet**, backed by **real on-chain verification**.
 
 **Public repo:** https://github.com/Babigdk/OrbitPay
@@ -75,6 +79,7 @@ All of the following are real testnet artifacts:
 ## Repo structure
 - `server.js` — Express API, x402-style 402 challenge headers, Horizon/Soroban verification
 - `public/index.html` — demo UI (Varial/Freighter SDK + no-extension demo payer + manual tx hash)
+- `public/logo.svg` — OrbitPay vector logo (used in UI header and favicon)
 - `scripts/agent-client.js` — autonomous agent client (402 -> pay on-chain -> `X-PAYMENT` retry)
 - `scripts/demo-setup.js` — creates/funds a fresh testnet merchant account and writes `.env.generated`
 - `test/smoke.test.js` — offline API/header test suite (`npm test`)
