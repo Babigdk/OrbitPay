@@ -58,6 +58,7 @@ All of the following are real testnet artifacts:
 - Soroban `pay()` #2 (verified unlock): `691448f989e67ad4a48c06384a8f7a245546a04a242b191762517105c5c4fb85`
 - Soroban `pay()` #3 (demo-payer unlock): `73f1a0438d9923d74578b37ed24edd1faad04e6b3a6e9fe6b12120999648dc95`
 - Horizon direct payment (verified unlock): `ca5e7a992979da30e1aa5380cfcaca0c3da0b60ba4eddcaa03000e64be5daf16`
+- Varial browser wallet payment (`Pay with Varial`, verified unlock): `6db2d3a35ad6e87629684ddf489fedcc375c09c477533240b2f79f53f0945475`
 - Horizon demo-payer payment (verified unlock): `d9a54255224a61fb4388937242b8d9d68089c69293eb0d58eecf0018c04c3338`
 - Agent client Horizon payment (`X-PAYMENT` retry): `f6e83ead88f680cefb741322d2d0c8563c1566654a1f6bdfa31fb8653cc5c979`
 - Agent client Soroban `pay()` (`X-PAYMENT` retry): `60f4c012bec81592e8acb9465537f90a15ce5037b30c5f46798c17644d30251f`

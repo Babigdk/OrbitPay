@@ -270,6 +270,7 @@
     function refreshDemoWalletHelp() {
       const showDemo = !!state.config?.demoPayer?.enabled && (!state.publicKey || state.network && state.network !== "TESTNET");
       $("demoWalletHelp").style.display = showDemo ? "block" : "none";
+      $("walletHelp").style.display = showDemo ? "block" : "none";
     }
 
     async function connectWallet() {
